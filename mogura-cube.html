@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>くるくるモグラ叩き</title>
+<meta name="claude:search" content="スマートキューブ用モードとタップ用モードを切り替えて遊ぶモグラ叩きゲーム。12個の穴にR、U'などの回転記号があり、モグラが出た穴の記号どおりにキューブを回すと叩ける。記録はモードごとに別。レベル制、コイン、金モグラ、アイテムガチャ付き。畑のイラスト風。Whack-a-mole for a Bluetooth smart cube.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Rubik:wght@800&display=swap">
+<style>
+:root{color-scheme:light;--grass:#8ccb3f;--grass2:#79b832;--soil:#8b5636;--ink:#3b2115;--paper:#fff6dc;--red:#e8402f;--gold:#ffc928;--sky:#7fd3ee}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--grass);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+h1,h2,.big{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;line-height:1.1;margin:0}
+p{margin:0}
+button{font:800 16px/1.2 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;color:var(--ink);background:#fff;border:0;border-radius:14px;min-height:46px;padding:8px 14px;cursor:pointer;box-shadow:0 4px 0 #3b211540;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #3b211540}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--red);color:#fff;box-shadow:0 5px 0 #a3271a}
+button:focus-visible,input:focus-visible{outline:3px solid #1b62c9;outline-offset:2px}
+.coin{display:inline-flex;align-items:center;gap:5px;font-weight:800;white-space:nowrap}
+.coin svg{width:22px;height:22px;flex:none}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{height:100%;display:grid;grid-template-rows:minmax(230px,40%) minmax(0,1fr)}
+.scene{position:relative;background:linear-gradient(#58c1e8,#c9f0f4);overflow:hidden}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%}
+.scene h1{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:clamp(32px,9vw,50px);color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill}
+.panel{overflow-y:auto;padding:14px 16px 22px}
+.panel>div{max-width:520px;margin:auto;display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.row>button{flex:1}
+.lv{background:var(--paper);border-radius:20px;padding:12px;display:grid;gap:10px}
+.lv .row>button{flex:none;width:48px;font-size:22px;padding:0}
+.lv .big{font-size:34px;text-align:center}
+.lv p{font-size:14px;text-align:center}
+#start{font-size:22px;min-height:60px}
+#items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#items button{padding:6px 2px;min-height:78px;font-size:13px;position:relative;display:grid;justify-items:center;align-content:center;gap:2px}
+#items svg{width:38px;height:38px}
+#items b{position:absolute;right:5px;top:3px}
+#items .on{background:var(--gold);outline:3px solid var(--ink)}
+#modes{display:flex;flex:1;background:var(--ink);border-radius:16px;padding:4px;gap:4px}
+#modes button{flex:1;background:none;color:#fff;box-shadow:none;padding:6px 4px;font-size:15px;min-height:44px}
+#modes .on{background:var(--gold);color:var(--ink)}
+.cubeonly .hole{cursor:default}
+.cubest{background:var(--ink);color:#fff;width:100%}
+@media(min-width:800px){#home{grid-template:100%/minmax(0,1.25fr) minmax(360px,1fr)}.panel{display:grid;align-items:center}.panel>div{width:100%}.scene h1{top:7%}}
+</style>
+<main id="home">
+  <div class="scene"><svg id="hero" viewBox="0 0 400 330" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><h1>くるくるモグラ叩き</h1></div>
+  <div class="panel"><div>
+    <div class="row"><div id="modes" role="group" aria-label="遊び方の切り替え"><button data-m="cube">キューブで遊ぶ</button><button data-m="tap">タップで遊ぶ</button></div><span class="coin"><svg viewBox="0 0 24 24"><use href="#coin"/></svg><span class="coins big" style="font-size:24px">0</span></span></div>
+    <button id="cubeBtn" class="cubest">スマートキューブをつなぐ</button>
+    <div class="lv">
+      <div class="row"><button id="prev" aria-label="前のレベル">◀</button><div class="big">レベル<span id="lvNo">1</span></div><button id="next" aria-label="次のレベル">▶</button></div>
+      <p id="lvInfo"></p>
+      <button id="start" class="go">スタート</button>
+    </div>
+    <p style="font-size:14px"><b>使うアイテム</b>（3つまで・スタートすると1個へります）<br><span id="itemTip"></span></p>
+    <div id="items"></div>
+    <div class="row"><button id="gachaBtn" style="background:var(--gold)">ガチャ</button><button id="hamBtn">ハンマー</button><button id="howBtn">遊び方</button></div>
+  </div></div>
+</main>
+
+<style>
+#game{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);background:repeating-linear-gradient(0deg,var(--grass) 0 60px,var(--grass2) 60px 120px)}
+.hud{background:var(--ink);color:#fff;padding:8px 14px 10px;display:grid;gap:7px}
+.hud .row{max-width:1000px;width:100%;margin:auto}
+.hud .big{font-size:20px}
+.hud button{flex:none;min-height:44px;background:#6b4632;color:#fff;box-shadow:none;font-size:14px}
+.bar{height:14px;border-radius:9px;background:#6b4632;position:relative;max-width:1000px;width:100%;margin:auto}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:9px;background:#8ee04a;transition:width .2s}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:var(--gold);border-radius:2px}
+#field{position:relative;display:grid;grid-template:repeat(4,minmax(0,1fr))/repeat(3,minmax(0,1fr));gap:2px;padding:6px;max-width:1100px;width:100%;margin:auto;height:100%}
+@media(min-aspect-ratio:1/1){#field{grid-template:repeat(3,minmax(0,1fr))/repeat(4,minmax(0,1fr))}}
+.hole{all:unset;position:relative;display:block;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hole>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hole:focus-visible{outline:3px solid #1b62c9;border-radius:16px}
+.mo{transform:translateY(152px);transition:transform .16s ease-in}
+.up .mo{transform:none;transition:transform .2s cubic-bezier(.3,1.5,.6,1)}
+.hit .mo{transform:translateY(16px) scaleY(.86);transform-origin:80px 130px;transition:transform .06s}
+.x,.hit .e{display:none}.hit .x{display:block}
+.warn .mound{animation:sh .12s infinite alternate}
+@keyframes sh{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+.ham{opacity:0;transform-origin:150px 60px}
+.hit .ham{animation:ham .32s}
+@keyframes ham{0%{opacity:1;transform:rotate(55deg)}35%,75%{opacity:1;transform:rotate(-14deg)}100%{opacity:0;transform:rotate(0)}}
+.fl{position:absolute;left:0;right:0;top:12%;text-align:center;font:400 24px "Dela Gothic One",sans-serif;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;pointer-events:none;animation:fl .8s forwards}
+@keyframes fl{to{transform:translateY(-34px);opacity:0}}
+.bad{animation:bad .25s}
+@keyframes bad{30%{transform:translateX(-6px)}70%{transform:translateX(6px)}}
+#msg{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-size:clamp(44px,14vw,96px);color:#fff;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;text-align:center}
+</style>
+<main id="game" hidden>
+  <div class="hud">
+    <div class="row"><span class="big">Lv.<span id="gLv"></span></span><span id="gMove" style="font:800 18px Rubik,sans-serif;min-width:2em;text-align:center"></span><span id="gCombo" style="font-weight:800;font-size:14px;white-space:nowrap"></span><span class="coin"><svg viewBox="0 0 24 24"><use href="#coin"/></svg><span class="coins"></span></span><button id="pause">一時停止</button></div>
+    <div class="bar"><i id="gBar"></i><u id="gGoal"></u></div>
+    <div class="row" style="font-size:14px"><span id="gQuota"></span><span id="gLeft"></span></div>
+  </div>
+  <div id="field"></div>
+</main>
+
+<style>
+dialog{border:0;border-radius:24px;padding:20px;background:var(--paper);color:var(--ink);width:min(460px,calc(100vw - 24px));max-height:calc(100% - 24px);overflow-y:auto}
+dialog::backdrop{background:#3b2115b0}
+dialog>*+*{margin-top:12px}
+dialog h2{font-size:26px}
+dialog .row>button{flex:1}
+dialog ul{padding-left:1.2em;margin-bottom:0}
+label.opt{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:9px 12px;min-height:46px;cursor:pointer}
+label.opt+label.opt{margin-top:7px}
+label.opt:has(:checked){background:var(--gold)}
+label.opt svg{width:40px;height:40px;flex:none}
+input[type=radio]{width:20px;height:20px;accent-color:var(--red);flex:none}
+input[type=text]{font:16px ui-monospace,monospace;width:100%;min-height:46px;border:2px solid var(--ink);border-radius:12px;padding:8px 12px;background:#fff;color:var(--ink)}
+small{font-size:14px;display:block}
+#gOut{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-height:150px;align-content:center;justify-items:center;background:#7fd3ee;border-radius:18px;padding:10px 6px}
+#gOut div{text-align:center;font-size:13px;line-height:1.25;animation:pop .35s backwards}
+#gOut svg{width:46px;height:46px;background:#fff;border-radius:50%;padding:4px}
+#gOut .R svg{box-shadow:0 0 0 4px #4b8dff}#gOut .S svg{box-shadow:0 0 0 4px var(--red)}
+#gOut.one{grid-template-columns:1fr}#gOut.one div{font-size:16px}#gOut.one svg{width:84px;height:84px}
+@keyframes pop{from{transform:scale(0)}}
+.rate{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;font-size:14px;align-items:center}
+.rate svg{width:28px;height:28px}
+summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}
+summary::before{content:"▸";margin-right:8px}details[open] summary::before{content:"▾"}
+#cStat{background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px}
+</style>
+<dialog id="dRes"><h2 id="rT"></h2><p id="rB"></p><p class="cubeHint">キューブのU面を4回まわしても進めます。</p><button id="rGo" class="go" style="width:100%"></button><div class="row"><button id="rGacha">ガチャへ</button><button id="rHome">ホームへ</button></div></dialog>
+<dialog id="dPause"><h2>一時停止中</h2><p id="pWhy"></p><button id="pGo" class="go" style="width:100%">つづける</button><button id="pQuit" style="width:100%">やめてホームへ</button><small>やめても、手に入れたコインは残ります。</small></dialog>
+<dialog id="dGacha"><div class="row"><h2>ガチャ</h2><span class="coin"><svg viewBox="0 0 24 24"><use href="#coin"/></svg><span class="coins"></span></span></div><div id="gOut"></div><div class="row"><button id="g1" class="go">1回 10コイン</button><button id="g10" class="go">10回 90コイン</button></div><details><summary>出てくるものと確率</summary><div class="rate" id="rate"></div></details><button id="gX" style="width:100%">とじる</button></dialog>
+<dialog id="dHam"><h2>ハンマー</h2><p>ガチャで手に入るハンマーは、へらずにずっと使えます。</p><div id="hams"></div><button id="hX" style="width:100%">とじる</button></dialog>
+<dialog id="dHow"><h2>遊び方</h2>
+  <ul><li>モグラが出たら、その穴の札に書かれた記号どおりにキューブを回します。</li><li>持ち方は<b>白のセンターが上、緑のセンターが手前</b>。札の色は回す面のセンターの色です。</li><li>「'」なしは、その面を正面に見て時計回り。「'」つきは反時計回りです。</li><li>モグラは1匹1コイン。各レベルに1匹だけ出る金モグラは5コインです。</li><li>黄色い線までゲージをためるとクリア。レベルが上がるほど、モグラは速く、多くなります。</li><li>レベル5からは、2回まわさないと倒せないヘルメットモグラが出ます。</li><li>札の位置は最初にランダムで決まり、ずっと同じです。</li></ul>
+  <small><b>キューブで遊ぶ</b>: キューブをつながないと始められず、タップやキーボードでは叩けません。<br><b>タップで遊ぶ</b>: 穴をタップするか、キーボードの R U D F B L（Shiftで「'」）で叩きます。<br>レベル、コイン、アイテム、ハンマーは別々に記録されます。</small>
+  <div class="row"><button id="snd"></button><button id="shuf">札を並べ直す</button></div><button id="wX" class="go" style="width:100%">とじる</button></dialog>
+<dialog id="dCube"><h2>キューブをつなぐ</h2>
+  <p id="noBt" hidden></p>
+  <div id="btForm"><div id="brands"></div>
+  <div id="macBox" style="margin-top:12px"><label for="mac"><b>MACアドレス</b>（自動で読めないときだけ）</label><input type="text" id="mac" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" autocapitalize="characters"><small>パソコンかAndroidのChromeで chrome://bluetooth-internals/#devices を開いて「Start Scan」を押すと、キューブ名の横に出ます。</small><button id="macGo" class="go" style="width:100%;margin-top:8px" hidden>このMACアドレスで続ける</button></div></div>
+  <p id="cStat" role="status">未接続</p>
+  <div class="row"><button id="cGo" class="go">接続する</button><button id="cX">とじる</button></div></dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c98a00"/><circle cx="12" cy="11" r="10" fill="#ffc928"/><circle cx="12" cy="11" r="7" fill="none" stroke="#fff0a8" stroke-width="2"/><path d="M12 7v8" stroke="#c98a00" stroke-width="3" stroke-linecap="round"/></symbol>
+<clipPath id="cp"><path d="M-40-80H200V118Q80 150-40 118Z"/></clipPath></defs></svg>
+
+<script>
+{
+const $=i=>document.getElementById(i), rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{a=[...a];for(let i=a.length;i-->1;){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const MOVES=["R","R'","U","U'","D","D'","F","F'","B","B'","L","L'"];
+const FACE={U:['#ffffff','#3b2115'],R:['#d92b2b','#fff'],F:['#12924a','#fff'],D:['#ffd91f','#3b2115'],L:['#ff8a1c','#3b2115'],B:['#1f5fd0','#fff']};
+
+/* ---------- アイテム ---------- */
+const hamIcon=(h,d)=>`<path d="M22 22l20 20" stroke="#a86a36" stroke-width="7" stroke-linecap="round"/><g transform="rotate(-45 20 20)"><rect x="4" y="11" width="32" height="18" rx="4" fill="${h}"/><rect x="4" y="11" width="7" height="18" rx="3" fill="${d}"/><rect x="29" y="11" width="7" height="18" rx="3" fill="${d}"/></g>`;
+const ITEMS={
+ carrot:{n:'のんびりニンジン',d:'モグラが穴に引っこむまでの時間が1.4倍',r:'N',w:20,s:'<path d="M12 40Q14 20 28 16Q36 22 30 30Q22 40 12 40Z" fill="#ff8a1c"/><path d="M29 18Q28 6 34 5Q36 10 33 16Q40 8 44 12Q42 18 34 20" fill="#3f9b2f"/>'},
+ bag:{n:'コインぶくろ',d:'ふつうのモグラのコインが2倍',r:'N',w:20,s:'<path d="M18 14Q4 28 10 40Q24 46 38 40Q44 28 30 14Z" fill="#b5763f"/><path d="M16 6h16l-3 9H19Z" fill="#8b5636"/><circle cx="24" cy="29" r="8" fill="#ffc928"/>'},
+ charm:{n:'クリアのおまもり',d:'クリアに必要な数が3匹へる',r:'N',w:18,s:'<path d="M12 16L24 8L36 16V42H12Z" fill="#e8402f"/><path d="M18 22h12v13H18Z" fill="#fff6dc"/><path d="M24 9V2" stroke="#ffc928" stroke-width="4"/>'},
+ bell:{n:'おしらせベル',d:'モグラが出る直前に穴がゆれる',r:'N',w:18,s:'<path d="M8 36Q14 30 14 20Q15 9 24 8Q33 9 34 20Q34 30 40 36Z" fill="#ffc928"/><circle cx="24" cy="40" r="5" fill="#a87300"/><circle cx="24" cy="7" r="3" fill="#a87300"/>'},
+ glove:{n:'どっちでもグローブ',d:'回す向きが逆でも当たる',r:'R',w:7,s:'<path d="M12 24V12q3-5 6 0V8q3-5 6 0v2q3-5 6 0v4q3-4 6 0v16q0 10-10 10h-6q-6 0-12-14q3-5 8 2Z" fill="#fff" stroke="#3b2115" stroke-width="2.5"/><path d="M18 36h16" stroke="#e8402f" stroke-width="4"/>'},
+ bomb:{n:'コンボばくだん',d:'5コンボごとに、出ているモグラをぜんぶ叩く',r:'R',w:6,s:'<circle cx="22" cy="29" r="15" fill="#3b2115"/><path d="M31 17Q34 8 41 10" stroke="#a86a36" stroke-width="4" fill="none"/><circle cx="41" cy="10" r="5" fill="#ff8a1c"/><circle cx="17" cy="24" r="4" fill="#fff" opacity=".6"/>'},
+ nose:{n:'金モグラのエサ',d:'金モグラが2倍長く出て、10コインに',r:'R',w:5,s:'<ellipse cx="24" cy="37" rx="19" ry="7" fill="#1f5fd0"/><circle cx="16" cy="28" r="8" fill="#ffc928"/><circle cx="31" cy="28" r="8" fill="#ffc928"/><circle cx="24" cy="18" r="8" fill="#ffe27a"/>'},
+ auto:{n:'おたすけロボ',d:'逃げそうなモグラを4匹まで叩いてくれる',r:'S',w:3,s:'<rect x="8" y="14" width="32" height="26" rx="7" fill="#7fd3ee"/><circle cx="18" cy="25" r="4" fill="#3b2115"/><circle cx="30" cy="25" r="4" fill="#3b2115"/><path d="M17 33h14M24 14V6" stroke="#3b2115" stroke-width="3"/><circle cx="24" cy="6" r="4" fill="#e8402f"/>'}};
+const HAMS={
+ wood:{n:'木のハンマー',d:'さいしょから持っている',c:['#c98b52','#8b5636']},
+ piko:{n:'ピコピコハンマー',d:'モグラの出ている時間が1.1倍',c:['#e8402f','#ffc928']},
+ ice:{n:'こおりのハンマー',d:'叩くたび、ほかのモグラが0.5秒長く出る',c:['#9fe3f5','#3a9cc9']},
+ king:{n:'王さまハンマー',d:'10コンボごとに2コインもらえる',c:['#ffc928','#a87300']}};
+const ic=s=>`<svg viewBox="0 0 48 48" aria-hidden="true">${s}</svg>`, hamI=k=>ic(hamIcon(...HAMS[k].c));
+const POOL=[...Object.entries(ITEMS).map(([k,v])=>({k,...v,t:'i'})),...['piko','ice','king'].map(k=>({k,n:HAMS[k].n,d:HAMS[k].d,r:'S',w:1,t:'h'}))];
+
+/* ---------- セーブ ---------- */
+const KEY='kurukuru-mogura-v1';
+let S={map:shuffle(MOVES),lv:1,max:1,coins:0,items:{},hams:['wood'],ham:'wood',eq:[],snd:true,brand:'wl',mac:{}};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.map&&o.map.length===12){S={...S,...o};if(!S.mv){S.brand='wl'}}}catch(e){}
+S.mv=2;
+// キューブ用とタップ用は、レベル・コイン・アイテムを別々に記録する。Sに今のモード、S.otherにもう片方
+const PK=['lv','max','coins','items','hams','ham','eq'],fresh=()=>({lv:1,max:1,coins:0,items:{},hams:['wood'],ham:'wood',eq:[]});
+const swap=()=>{const o=S.other;S.other=Object.fromEntries(PK.map(k=>[k,S[k]]));Object.assign(S,o);S.mode=S.mode==='cube'?'tap':'cube'};
+if(!S.mode){S.mode='tap';S.other=fresh();if(navigator.bluetooth)swap()}
+const needCube=()=>S.mode==='cube'&&!conn;let conn=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+save();
+
+/* ---------- 音 ---------- */
+let ac;
+const tone=(f,t=.1,type='square',v=.06,to=f,at=0)=>{if(!S.snd)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+t)}catch(e){}};
+const tune=a=>a.forEach((f,i)=>tone(f,.16,'triangle',.12,f,i*.11));
+
+/* ---------- 絵 ---------- */
+const ACC=[
+ '<path d="M80 20Q62 4 60 16Q66 26 80 22Q98 26 100 14Q96 4 80 20Z" fill="#e8402f"/>',
+ '<g fill="none" stroke="#1f3f8f" stroke-width="4"><circle cx="64" cy="57" r="12"/><circle cx="96" cy="57" r="12"/><path d="M76 57h8"/></g>',
+ '<path d="M80 26Q78 10 92 4Q98 16 82 26" fill="#3f9b2f"/>',
+ '<path d="M42 40Q46 14 80 14Q114 14 118 40Z" fill="#1f5fd0"/><path d="M40 40h52q-6 9-26 8Z" fill="#17489d"/>',
+ '<path d="M36 101Q80 116 124 101v13Q80 130 36 114Z" fill="#e8402f"/>',
+ '<g transform="translate(110 30)"><g fill="#fff"><circle cx="0" cy="-8" r="7"/><circle cx="8" cy="0" r="7"/><circle cx="0" cy="8" r="7"/><circle cx="-8" cy="0" r="7"/></g><circle r="5" fill="#ffc928"/></g>',
+ '<path d="M44 38Q80 22 116 38v9Q80 32 44 47Z" fill="#fff"/><circle cx="80" cy="34" r="6" fill="#e8402f"/>',
+ '<path d="M54 84q12-9 26-2q14-7 26 2q-12 9-26 3q-14 6-26-3Z" fill="#3b2115"/>',
+ '<path d="M56 24L80-6L104 24Z" fill="#a44bc9"/><circle cx="80" cy="-6" r="6" fill="#ffc928"/>',
+ '<path d="M46 32Q30 58 40 66M114 32Q130 58 120 66M46 32Q80 6 114 32" fill="none" stroke="#e8402f" stroke-width="7" stroke-linecap="round"/>',
+ '<path d="M66 108l14 7l14-7v18l-14-7l-14 7Z" fill="#1f5fd0"/>',
+ '<ellipse cx="80" cy="26" rx="46" ry="9" fill="#e5b84d"/><path d="M58 25Q58 2 80 2Q102 2 102 25Z" fill="#f2cd6b"/>'];
+const mole=(kind,i)=>{const g=kind==='gold',[a,b,c]=g?['#ffc928','#d99400','#fff3b8']:[['#a56a45','#7d4a2c','#f3cfa3'],['#8a6a5c','#65493d','#ead2bd'],['#b97a4a','#8d5630','#ffe0b3']][i%3];
+return `<path d="M36 150V72Q36 22 80 22Q124 22 124 72V150Z" fill="${a}"/><path d="M103 30Q124 42 124 72V150H106Q114 80 103 30Z" fill="${b}"/>
+<ellipse cx="80" cy="82" rx="30" ry="21" fill="${c}"/><g class="e"><circle cx="64" cy="57" r="7" fill="#2b1710"/><circle cx="96" cy="57" r="7" fill="#2b1710"/><circle cx="66" cy="54" r="2.5" fill="#fff"/><circle cx="98" cy="54" r="2.5" fill="#fff"/><path d="M70 90Q80 99 90 90" stroke="#2b1710" stroke-width="3.5" fill="none" stroke-linecap="round"/></g>
+<g class="x" stroke="#2b1710" stroke-width="5" stroke-linecap="round"><path d="M58 51l12 11M70 51l-12 11M90 51l12 11M102 51l-12 11"/><ellipse cx="80" cy="94" rx="6" ry="5" fill="#a3271a" stroke="none"/></g>
+<ellipse cx="80" cy="73" rx="11" ry="8" fill="#f2788a"/><ellipse cx="77" cy="70" rx="4" ry="2" fill="#fff" opacity=".7"/>
+<path d="M75 88h10v8H75Z" fill="#fff" class="e"/><path d="M46 78l-16-4M46 86l-16 3M114 78l16-4M114 86l16 3" stroke="#2b1710" stroke-width="2"/>
+${g?'<path d="M52 28L48 0L66 13L80-6L94 13L112 0L108 28Z" fill="#e8402f"/><circle cx="80" cy="17" r="5" fill="#fff"/><path d="M22 20l4 10l10 4l-10 4l-4 10l-4-10l-10-4l10-4ZM140 2l3 7l7 3l-7 3l-3 7l-3-7l-7-3l7-3Z" fill="#fff"/>':kind==='helm'?'<g class="hl"><path d="M36 46Q38 4 80 4Q122 4 124 46Z" fill="#3aa5d8"/><path d="M104 14Q123 24 124 46H108Z" fill="#1f7fae"/><path d="M72 4h16v42H72Z" fill="#fff"/><rect x="30" y="42" width="100" height="9" rx="4" fill="#1f7fae"/></g>':ACC[i]}`};
+const hole=(m,i)=>{const [bg,fg]=FACE[m[0]],p=m.length>1;
+return `<button class="hole" data-i="${i}" aria-label="${m}の穴"><svg viewBox="0 -14 160 208"><g class="mound"><ellipse cx="80" cy="132" rx="74" ry="34" fill="#6b3f26"/><ellipse cx="80" cy="117" rx="56" ry="18" fill="#2b1710"/></g><g clip-path="url(#cp)"><g class="mo">${mole('n',i)}</g></g><g class="mound"><path d="M6 128Q10 114 24 114Q40 137 80 137Q120 137 136 114Q150 114 154 128Q156 166 80 168Q4 166 6 128Z" fill="#8b5636"/><path d="M14 128Q40 150 80 150Q120 150 146 128" stroke="#a86f48" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+<rect x="33" y="143" width="94" height="48" rx="11" fill="#3b2115"/><rect x="36" y="143" width="88" height="43" rx="9" fill="${bg}"/><text x="67" y="178" text-anchor="middle" font-family="Rubik,Arial,sans-serif" font-weight="800" font-size="37" fill="${fg}">${m}</text><g transform="translate(106 165)${p?' scale(-1 1)':''}" fill="none" stroke="${fg}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M-7 6A9 9 0 1 1 8 4"/><path d="M13-1L8 5L2 0"/></g>
+<g class="ham"></g></svg></button>`};
+$('hero').innerHTML=`<circle cx="336" cy="106" r="28" fill="#fff3b8"/><g fill="#fff"><path d="M18 122q8-22 28-15q14-19 32-2q22-3 22 17Z"/><path d="M292 166q6-16 22-12q12-14 26 0q18-2 18 12Z"/></g><path d="M0 236Q90 172 200 212T400 190V330H0Z" fill="#a9dc5e"/><path d="M0 270Q140 226 400 262V330H0Z" fill="#8ccb3f"/>
+<g transform="translate(18 206) scale(.55)"><ellipse cx="80" cy="132" rx="74" ry="30" fill="#6b3f26"/><g clip-path="url(#cp)">${mole('n',11)}</g><path d="M6 128Q40 137 80 137Q120 137 154 128Q156 166 80 168Q4 166 6 128Z" fill="#8b5636"/></g>
+<g transform="translate(298 204) scale(.6)"><ellipse cx="80" cy="132" rx="74" ry="30" fill="#6b3f26"/><g clip-path="url(#cp)">${mole('gold',0)}</g><path d="M6 128Q40 137 80 137Q120 137 154 128Q156 166 80 168Q4 166 6 128Z" fill="#8b5636"/></g>
+<g transform="translate(94 124) scale(1.3)"><ellipse cx="80" cy="132" rx="74" ry="30" fill="#6b3f26"/><g clip-path="url(#cp)">${mole('helm',0)}</g><path d="M6 128Q40 137 80 137Q120 137 154 128Q156 166 80 168Q4 166 6 128Z" fill="#8b5636"/><path d="M14 128Q40 150 80 150Q120 150 146 128" stroke="#a86f48" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+<g transform="translate(200 286)" stroke="#2b1710" stroke-width="3" stroke-linejoin="round">${[0,1,2].map(r=>[0,1,2].map(c=>{const s=17,x=(c-1.5)*s,y=(r-.6)*s;return `<path d="M${x} ${y}h${s}v${s}h${-s}Z" fill="${['#12924a','#d92b2b','#12924a','#ffffff','#12924a','#ffd91f','#1f5fd0','#12924a','#ff8a1c'][r*3+c]}"/><path d="M${x+(2-r)*7} ${-.6*s-(3-r)*6}l7-6h${s}l-7 6Z" transform="translate(${-7+r*0} 6)" fill="${['#fff','#fff','#d92b2b'][(r+c)%3]}"/>`}).join('')).join('')}</g>`;
+
+/* ---------- レベル ---------- */
+const P=l=>{const n=Math.min(12+(l-1)*2,40);return{n,stay:Math.max(1,3.8*Math.pow(.92,l-1)),gap:Math.max(.4,1.7*Math.pow(.92,l-1)),act:Math.min(5,1+Math.floor((l+1)/3)),quota:Math.ceil(n*Math.min(.9,.5+.03*(l-1))),helm:l<5?0:Math.min(.35,.1+.03*(l-5))}};
+
+/* ---------- ホーム ---------- */
+let tip='';
+const home=()=>{document.querySelectorAll('.coins').forEach(e=>e.textContent=S.coins);
+ const p=P(S.lv);$('lvNo').textContent=S.lv;document.querySelectorAll('#modes button').forEach(b=>{const on=b.dataset.m===S.mode;b.className=on?'on':'';b.setAttribute('aria-pressed',on)});$('prev').disabled=S.lv<=1;$('next').disabled=S.lv>=S.max;
+ $('lvInfo').textContent=`モグラ${p.n}匹のうち${p.quota}匹叩けばクリア`;
+ S.eq=S.eq.filter(k=>S.items[k]>0);
+ $('itemTip').textContent=tip||(Object.values(S.items).some(v=>v>0)?'タップで選べます。':'まだありません。ガチャで手に入ります。');
+ $('items').innerHTML=Object.entries(ITEMS).map(([k,v])=>`<button data-k="${k}" class="${S.eq.includes(k)?'on':''}" aria-pressed="${S.eq.includes(k)}" aria-label="${v.n} ${S.items[k]||0}個" style="${S.items[k]?'':'opacity:.5'}">${ic(v.s)}<b>${S.items[k]||0}</b><span>${{carrot:'ニンジン',bag:'ぶくろ',charm:'おまもり',bell:'ベル',glove:'グローブ',bomb:'ばくだん',nose:'エサ',auto:'ロボ'}[k]}</span></button>`).join('');
+ $('g1').disabled=S.coins<10;$('g10').disabled=S.coins<90;$('snd').textContent='音: '+(S.snd?'オン':'オフ')};
+$('items').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,v=ITEMS[k];tip=`${v.n}: ${v.d}`;
+ if(S.eq.includes(k))S.eq=S.eq.filter(x=>x!==k);else if(S.items[k]>0){if(S.eq.length<3)S.eq.push(k);else tip='一度に使えるのは3つまでです。'}save();home()};
+$('prev').onclick=()=>{S.lv--;save();home()};$('next').onclick=()=>{S.lv++;save();home()};
+
+/* ---------- ゲーム ---------- */
+let G=null,H=[],last=0,wl=null;
+const drawField=()=>{$('field').innerHTML=S.map.map(hole).join('')+'<div id="msg" class="big" aria-live="assertive"></div>';H=[...document.querySelectorAll('.hole')].map((el,i)=>({el,i,m:S.map[i],st:'idle',t:0}));const c=HAMS[S.ham].c;$('field').className=S.mode==='cube'?'cubeonly':'';if(S.mode==='cube')H.forEach(h=>h.el.tabIndex=-1);
+ document.querySelectorAll('.ham').forEach(g=>g.innerHTML=`<path d="M92 24L156 62" stroke="#a86a36" stroke-width="10" stroke-linecap="round"/><g transform="rotate(30 88 22)"><rect x="70" y="-8" width="36" height="60" rx="7" fill="${c[0]}"/><rect x="70" y="-8" width="36" height="12" rx="5" fill="${c[1]}"/><rect x="70" y="40" width="36" height="12" rx="5" fill="${c[1]}"/></g>`)};
+const lock=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch(e){}};
+const start=()=>{if(needCube())return openCube();document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+ const p=P(S.lv),eq={};S.eq.forEach(k=>{if(S.items[k]>0){S.items[k]--;eq[k]=1}});S.eq=S.eq.filter(k=>S.items[k]>0);save();tip='';
+ if(eq.charm)p.quota=Math.max(1,p.quota-3);if(eq.carrot)p.stay*=1.4;if(S.ham==='piko')p.stay*=1.1;
+ let q=[];while(q.length<p.n)q.push(...shuffle(S.map.map((_,i)=>i)));q=q.slice(0,p.n).map(i=>({i,k:Math.random()<p.helm?'helm':'n'}));
+ q[2+rnd(p.n-4)].k='gold';
+ drawField();G={...p,eq,q,next:.3,hits:0,done:0,combo:0,best:0,got:0,auto:eq.auto?4:0,cd:3,cdShown:0,paused:false,lv:S.lv};
+ $('home').hidden=true;$('game').hidden=false;$('gLv').textContent=S.lv;$('gMove').textContent='';$('gGoal').style.left=p.quota/p.n*100+'%';hud();lock();last=performance.now();requestAnimationFrame(loop)};
+const hud=()=>{$('gBar').style.width=G.hits/G.n*100+'%';$('gQuota').textContent=G.hits>=G.quota?`${G.hits}匹 クリアライン達成`:`${G.hits}匹 / クリアまであと${G.quota-G.hits}匹`;$('gLeft').textContent=`残り${G.n-G.done}匹`;$('gCombo').textContent=G.combo>1?G.combo+'コンボ':'';document.querySelectorAll('.coins').forEach(e=>e.textContent=S.coins)};
+const set=(h,st,t)=>{h.st=st;h.t=t;h.el.classList.toggle('up',st==='up'||st==='hit');h.el.classList.toggle('hit',st==='hit');h.el.classList.toggle('warn',st==='warn')};
+const fl=(h,s)=>{const d=document.createElement('div');d.className='fl';d.textContent=s;h.el.append(d);setTimeout(()=>d.remove(),800)};
+const pop=h=>{const k=h.k;set(h,'up',G.stay*(k==='gold'?(G.eq.nose?2:1):k==='helm'?1.4:1));h.hp=k==='helm'?2:1;tone(k==='gold'?880:300,.09,'triangle',.07,k==='gold'?1500:520)};
+const loop=now=>{if(!G||G.paused)return;const dt=Math.min(.1,(now-last)/1000);last=now;
+ if(G.cd>0){const c=Math.ceil(G.cd);if(c!==G.cdShown){G.cdShown=c;$('msg').textContent=c;tone(440,.1)}G.cd-=dt;if(G.cd<=0){$('msg').textContent='スタート！';tone(880,.25);setTimeout(()=>{if($('msg').textContent==='スタート！')$('msg').textContent=''},500)}requestAnimationFrame(loop);return}
+ for(const h of H){if(h.st==='idle')continue;h.t-=dt;if(h.t>0)continue;
+  if(h.st==='warn')pop(h);
+  else if(h.st==='up'){if(G.auto>0){G.auto--;h.hp=1;hit(h,true);fl(h,'おたすけ')}else set(h,'down',.25)}   // 通信の遅れ分、引っこんだ直後も当たりにする
+  else if(h.st==='down'){G.done++;G.combo=0;set(h,'idle',0);hud()}
+  else if(h.st==='hit'){G.done++;set(h,'idle',0);hud()}}
+ const act=H.filter(h=>h.st==='warn'||h.st==='up').length;G.next-=dt;if(!act)G.next=Math.min(G.next,.45);
+ if(G.next<=0&&act<G.act&&G.q.length){const j=G.q.findIndex(q=>H[q.i].st==='idle');if(j>=0){const [q]=G.q.splice(j,1),h=H[q.i];h.k=q.k;h.el.querySelector('.mo').innerHTML=mole(q.k,h.i);G.eq.bell?set(h,'warn',.6):pop(h);G.next=G.gap*(.75+Math.random()*.5)}}
+ if(G.done>=G.n)return finish();
+ requestAnimationFrame(loop)};
+const hit=(h,chain)=>{if(--h.hp>0){h.el.querySelector('.hl')?.remove();set(h,'up',Math.max(h.t,G.stay*.8));fl(h,'もう1回！');tone(1200,.08,'square',.05,700);return}
+ const g=h.k==='gold',c=g?(G.eq.nose?10:5):(G.eq.bag?2:1);G.hits++;G.combo++;G.best=Math.max(G.best,G.combo);G.got+=c;S.coins+=c;set(h,'hit',.38);fl(h,'+'+c);
+ tone(180,.12,'square',.09,70);g?tune([988,1319,1568,2093]):tone(988,.12,'triangle',.08,1319,.05);
+ if(S.ham==='king'&&G.combo%10===0){S.coins+=2;G.got+=2;fl(h,'王さま +2')}
+ if(S.ham==='ice')H.forEach(o=>{if(o!==h&&o.st==='up')o.t+=.5});
+ if(!chain&&G.eq.bomb&&G.combo%5===0)H.forEach(o=>{if(o!==h&&o.st==='up'){o.hp=1;hit(o,true)}});
+ save();hud()};
+let uCount=0,uT=0;
+const onMove=(m,src='tap')=>{ // m: "R" "R'" など。src: 'cube'=本体の回転、'tap'=タップとキーボード。今のモードと違う入力は無視する
+ if(src!==S.mode)return;
+ $('gMove').textContent=m;
+ if(!G){if(src!=='cube')return;const now=Date.now();if(/^U/.test(m)&&now-uT<2500)uCount++;else uCount=/^U/.test(m)?1:0;uT=now;if(uCount>=4){uCount=0;const o=document.querySelector('dialog[open]');if(!o)start();else if(o===$('dRes'))$('rGo').click()}return}
+ if(G.paused||G.cd>0)return;
+ const live=h=>h.st==='up'||h.st==='down';
+ let h=H.find(h=>h.m===m&&live(h));if(!h&&G.eq.glove)h=H.find(h=>h.m[0]===m[0]&&live(h));
+ if(h)return hit(h);
+ const w=H.find(h=>h.m===m);if(w.st==='hit')return;G.combo=0;hud();tone(130,.15,'sawtooth',.05,90);w.el.classList.remove('bad');void w.el.offsetWidth;w.el.classList.add('bad')};
+const finish=()=>{const g=G,ok=g.hits>=g.quota;G=null;wl?.release?.();if(ok){S.max=Math.max(S.max,g.lv+1);S.lv=g.lv+1}save();
+ $('rT').textContent=ok?`レベル${g.lv} クリア！`:'もうちょっと！';$('rB').textContent=`${g.n}匹中${g.hits}匹（必要${g.quota}匹）、最大${g.best}コンボ、${g.got}コインゲット。`;$('rGo').textContent=ok?`レベル${g.lv+1}へ`:'もう一度';
+ ok?tune([523,659,784,1047]):tune([392,330,262]);uCount=0;home();$('dRes').showModal()};
+const goHome=()=>{G=null;wl?.release?.();document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('game').hidden=true;$('home').hidden=false;home()};
+const pause=w=>{if(!G||G.paused)return;G.paused=true;$('pWhy').textContent=w||'';$('dPause').showModal()};
+const resume=()=>{if(!G)return;if(needCube())return openCube();$('dPause').close();G.paused=false;G.cd=2;G.cdShown=0;last=performance.now();lock();requestAnimationFrame(loop)};
+$('start').onclick=start;$('rGo').onclick=start;$('rHome').onclick=goHome;$('pause').onclick=()=>pause();$('pGo').onclick=resume;$('pQuit').onclick=goHome;
+$('dPause').oncancel=e=>{e.preventDefault();resume()};$('dRes').oncancel=e=>{e.preventDefault();goHome()};
+document.addEventListener('visibilitychange',()=>document.hidden&&pause('画面を離れたので止めました。'));
+$('field').addEventListener('pointerdown',e=>{const b=e.target.closest('.hole');if(b)onMove(S.map[b.dataset.i])});
+$('field').addEventListener('click',e=>{const b=e.target.closest('.hole');if(b&&e.detail===0)onMove(S.map[b.dataset.i])});
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input'))return;const k=e.key.toUpperCase();if(/^[RUDFBL]$/.test(k))onMove(k+(e.shiftKey?"'":''))});
+
+/* ---------- ガチャ・ハンマー・遊び方 ---------- */
+const draw=n=>{const cost=n===10?90:10;if(S.coins<cost)return;S.coins-=cost;const out=[];
+ while(out.length<n){let r=Math.random()*100;const p=POOL.find(p=>(r-=p.w)<0)||POOL[0];let note='';if(p.t==='i')S.items[p.k]=(S.items[p.k]||0)+1;else if(S.hams.includes(p.k)){S.coins+=5;note='ダブり +5コイン'}else{S.hams.push(p.k);note='新しいハンマー！'}out.push({...p,note})}
+ save();home();$('gOut').className=n===1?'one':'';$('gOut').innerHTML=out.map((p,i)=>`<div class="${p.r}" style="animation-delay:${i*.09}s">${p.t==='i'?ic(p.s):hamI(p.k)}<br>${p.n}${n===1?`<br><small>${p.d}</small>`:''}${p.note?`<br><b>${p.note}</b>`:''}</div>`).join('');
+ tune(out.some(p=>p.r==='S')?[523,659,784,1047,1319]:[523,784])};
+const openGacha=()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('game').hidden=true;$('home').hidden=false;$('gOut').className='one';$('gOut').innerHTML='<div>コインを入れて回そう</div>';home();$('dGacha').showModal()};
+$('rate').innerHTML=POOL.map(p=>`${p.t==='i'?ic(p.s):hamI(p.k)}<span><b>${p.n}</b><br>${p.d}</span><span>${p.w}%</span>`).join('');
+$('gachaBtn').onclick=$('rGacha').onclick=openGacha;$('g1').onclick=()=>draw(1);$('g10').onclick=()=>draw(10);$('gX').onclick=()=>$('dGacha').close();
+$('hamBtn').onclick=()=>{$('hams').innerHTML=Object.entries(HAMS).map(([k,v])=>`<label class="opt" style="${S.hams.includes(k)?'':'opacity:.5'}"><input type="radio" name="ham" id="ham-${k}" value="${k}" ${S.ham===k?'checked':''} ${S.hams.includes(k)?'':'disabled'}>${hamI(k)}<span><b>${v.n}</b><small>${v.d}</small></span></label>`).join('');$('dHam').showModal()};
+$('hams').onchange=e=>{S.ham=e.target.value;save()};$('hX').onclick=()=>$('dHam').close();
+$('howBtn').onclick=()=>$('dHow').showModal();$('wX').onclick=()=>$('dHow').close();
+$('snd').onclick=()=>{S.snd=!S.snd;save();home();tone(660)};
+$('shuf').onclick=()=>{S.map=shuffle(MOVES);save();$('shuf').textContent='並べ直しました';setTimeout(()=>$('shuf').textContent='札を並べ直す',1500)};
+
+/* ---------- MoYu WeiLong V10/V11 AI（名前が WCU_MY3 で始まるキューブ） ---------- */
+const AES=(()=>{const sb=[],inv=[],x2=a=>(a<<1^(a&128?283:0))&255,mul=(a,b)=>{let r=0;for(;b;b>>=1,a=x2(a))if(b&1)r^=a;return r};
+ for(let i=0,p=1,q=1;i<255;i++){const r=(n)=>(q<<n|q>>8-n)&255;sb[p]=q^r(1)^r(2)^r(3)^r(4)^99;p^=x2(p);q^=q<<1;q^=q<<2;q^=q<<4;q&=255;if(q&128)q^=9}
+ sb[0]=99;sb.forEach((v,i)=>inv[v]=i);
+ return key=>{const w=[...key];for(let i=16,c=1;i<176;i+=4){let t=w.slice(i-4,i);if(i%16===0){t=[sb[t[1]]^c,sb[t[2]],sb[t[3]],sb[t[0]]];c=x2(c)}for(let j=0;j<4;j++)w[i+j]=w[i-16+j]^t[j]}
+  const ark=(s,r)=>s.map((v,i)=>v^w[r*16+i]),mix=(s,m)=>s.map((_,i)=>{const c=i&~3;let r=0;for(let j=0;j<4;j++)r^=mul(s[c+j],m[(j-i%4+4)%4]);return r});
+  return{enc(s){s=ark(s,0);for(let r=1;r<=10;r++){s=s.map((_,i)=>sb[s[(i+4*(i%4))%16]]);if(r<10)s=mix(s,[2,3,1,1]);s=ark(s,r)}return s},
+   dec(s){for(let r=10;r>0;r--){s=ark(s,r);if(r<10)s=mix(s,[14,11,13,9]);s=s.map((_,i)=>inv[s[(i+12*(i%4))%16]])}return ark(s,0)}}}})();
+const moyuCipher=mac=>{const m=mac.split(':').map(h=>parseInt(h,16)),salt=a=>a.map((v,i)=>i<6?(v+m[5-i])%255:v),
+  iv=salt([17,35,38,37,134,42,44,59,85,6,127,49,126,103,33,87]),k=AES(salt([21,119,58,92,103,14,45,31,23,103,42,19,155,103,82,87]));
+ const put=(a,o,b)=>b.forEach((v,i)=>a[o+i]=v);
+ return{enc(a){a=[...a];for(const o of[0,a.length-16])put(a,o,k.enc(a.slice(o,o+16).map((v,i)=>v^iv[i])));return a},
+  dec(a){a=[...a];for(const o of[a.length-16,0])put(a,o,k.dec(a.slice(o,o+16)).map((v,i)=>v^iv[i]));return a}}};
+const connectWeilong=async({mac,ask,log,move,lost,battery})=>{
+ const U=n=>`0783b03e-7735-b5a0-1760-a305d2795cb${n}`,wait=t=>new Promise(r=>setTimeout(r,t));
+ const cv=+(/Chrome\/(\d+)/.exec(navigator.userAgent)||[])[1]||0,cic=Array.from({length:256},(_,i)=>i<<8).slice(cv&&cv<130?1:0);
+ const dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'WCU_MY3'}],optionalServices:[U(0)],optionalManufacturerData:cic});
+ const name=(dev.name||'').trim();let ci=null,wr=null,cnt=-1,ok=null,ready=false,q=Promise.resolve();
+ const recv=e=>{const v=e.target.value;if(!ci||v.byteLength<16)return;const d=ci.dec(Array.from({length:v.byteLength},(_,i)=>v.getUint8(i)));
+  const b=d.map(x=>x.toString(2).padStart(8,'0')).join(''),n=(o,l)=>parseInt(b.slice(o,o+l),2);
+  if(d[0]===163&&d.length>=20){const c=Array(8).fill(0);for(let i=0;i<48;i++)c[n(8+i*3,3)]++;
+   if(c.slice(0,6).every(x=>x===8)){if(cnt<0)cnt=n(152,8);ok?.(true)}}      // 6色が8枚ずつ読めたら、MACアドレスは正しい
+  else if(d[0]===164&&ready)battery(d[1]);
+  else if(d[0]===165&&ready){const now=n(88,8),diff=cnt<0?1:(now-cnt)&255;cnt=now;
+   for(let i=Math.min(diff,5)-1;i>=0;i--){const m=n(96+i*5,5);if(m<12)move('FBUDLR'[m>>1]+(m&1?"'":''))}}}; // 直近5手の履歴から取りこぼしを補う
+ const open=async()=>{log('キューブにつないでいます…');const g=await dev.gatt.connect(),s=await g.getPrimaryService(U(0)),rd=await s.getCharacteristic(U(1));wr=await s.getCharacteristic(U(2));rd.addEventListener('characteristicvaluechanged',recv);await rd.startNotifications()};
+ const send=op=>q=q.catch(()=>{}).then(()=>{const a=Array(20).fill(0);a[0]=op;return wr.writeValue(new Uint8Array(ci.enc(a)))});
+ const tryMac=async m=>{if(!dev.gatt.connected)await open();ci=moyuCipher(m);cnt=-1;const got=new Promise(r=>ok=r);
+  for(let i=0;i<2;i++)for(const op of[161,163,164])send(op);                 // V11は2回送るまで返事をしない
+  await q.catch(()=>{});const r=await Promise.race([got,wait(2000).then(()=>false)]);ok=null;return r};
+ const adv=async()=>{if(!dev.watchAdvertisements)return null;log('MACアドレスを読み取っています…');dev.gatt.disconnect();const ab=new AbortController();
+  try{return await Promise.race([new Promise((r,j)=>{dev.addEventListener('advertisementreceived',e=>{for(const v of e.manufacturerData.values())if(v.byteLength>=6)return r(Array.from({length:6},(_,i)=>v.getUint8(v.byteLength-1-i).toString(16).padStart(2,'0')).join(':').toUpperCase())},{signal:ab.signal});dev.watchAdvertisements({signal:ab.signal}).catch(j)}),wait(8000).then(()=>null)])}catch(e){return null}finally{ab.abort()}};
+ try{
+  const x=/([0-9a-f]{2})([0-9a-f]{2})$/i.exec(name),c=[mac,...(x?['02','00','01'].map(p=>`CF:30:16:${p}:${x[1]}:${x[2]}`.toUpperCase()):[])].filter((m,i,a)=>m&&a.indexOf(m)===i);
+  let hit=null;await open();
+  for(const m of c){log('キューブの返事を待っています…');if(await tryMac(m)){hit=m;break}}
+  if(!hit){const m=await adv();if(m&&await tryMac(m))hit=m}
+  while(!hit){const m=await ask();if(!m)throw new Error('MACアドレスが必要です');log('キューブの返事を待っています…');if(await tryMac(m))hit=m}
+  dev.addEventListener('gattserverdisconnected',lost,{once:true});ready=true;send(164).catch(()=>{});
+  return{mac:hit,name,off:()=>dev.gatt.disconnect()};
+ }catch(e){try{dev.gatt.disconnect()}catch(_){}throw e}};
+
+/* ---------- スマートキューブ ---------- */
+const BR={
+ wl:{n:'MoYu WeiLong V11 AI / V10 AI',mac:1},
+ gan:{n:'GAN / Monster Go / MoYu AI 2023',mac:1,src:['https://cdn.jsdelivr.net/npm/gan-web-bluetooth@3.0.2/+esm','https://esm.sh/gan-web-bluetooth@3.0.2'],fn:'connectGanCube'},
+ my:{n:'QiYi / そのほかのMoYu',mac:1,src:['https://esm.sh/btcube-web@2.0.1','https://cdn.jsdelivr.net/npm/btcube-web@2.0.1/+esm'],fn:'connectSmartCube'},
+ go:{n:"GoCube / Rubik's Connected / GiiKER",src:['https://cdn.cubing.net/v0/js/cubing/bluetooth','https://esm.sh/cubing/bluetooth'],fn:'connectSmartPuzzle'}};
+const libs={};let busy=false,macWait=null,bat='';
+const stat=s=>$('cStat').textContent=s;
+const load=k=>k==='wl'?Promise.resolve(connectWeilong):libs[k]??=(async()=>{let err;for(const u of BR[k].src)try{const m=await import(u),f=m[BR[k].fn]||m.default?.[BR[k].fn];if(f)return f}catch(e){err=e}libs[k]=null;throw err||new Error('load')})();
+const feed=s=>{const m=/^([URFDLB])(\d?)('?)/.exec(String(s).trim());if(!m)return;const n=Math.min(2,+m[2]||1);for(let i=0;i<n;i++)onMove(m[1]+m[3],'cube');if($('dCube').open)stat(`接続中。いまの回転: ${m[0]}`)};
+const lost=()=>{if(!conn)return;conn=null;bat='';ui();stat('接続が切れました。');if(S.mode==='cube')pause('キューブの接続が切れました。つなぎ直すと続きから遊べます。')};
+const ui=()=>{$('cubeBtn').textContent=conn?'キューブ接続中'+bat:'スマートキューブをつなぐ';$('cubeBtn').style.background=conn?'#12703a':'';$('cGo').textContent=conn?'切断する':'接続する';$('cGo').disabled=busy;$('cubeBtn').hidden=S.mode!=='cube';$('start').textContent=needCube()?'キューブをつないでスタート':'スタート';$('pGo').textContent=needCube()?'キューブをつなぎ直す':'つづける';$('macBox').hidden=!BR[S.brand].mac;document.querySelectorAll('.cubeHint').forEach(e=>e.hidden=!conn||S.mode!=='cube')};
+const normMac=s=>{const h=s.replace(/[^0-9a-f]/gi,'').toUpperCase();return h.length===12?h.match(/../g).join(':'):null};
+const typed=()=>{const m=normMac($('mac').value);if(m){S.mac[S.brand]=m;save()}return m};
+const askMac=()=>new Promise(r=>{stat('MACアドレスを自動で読めませんでした。上に入力してください。');$('macGo').hidden=false;$('mac').focus();macWait=v=>{macWait=null;$('macGo').hidden=true;r(v)}});
+$('macGo').onclick=()=>{const m=typed();m?macWait?.(m):stat('MACアドレスは英数字12けたです。')};
+const pick=()=>{ui();$('mac').value=S.mac[S.brand]||'';if(conn||!navigator.bluetooth)return;const k=S.brand;busy=true;ui();stat('準備中…');load(k).then(()=>{if(k===S.brand)stat('準備OK。キューブを1回まわして起こし、「接続する」を押してください。')},()=>{if(k===S.brand)stat('接続用の部品を読みこめませんでした。インターネット接続を確認して、開き直してください。')}).finally(()=>{if(k===S.brand){busy=false;ui()}})};
+const why=()=>{const n=$('noBt');n.hidden=false;$('btForm').hidden=$('cStat').hidden=$('cGo').hidden=true;
+ n.innerHTML='<b>この画面ではBluetoothが使えません。</b><br>スマートキューブで遊ぶには、このゲームのHTMLファイルを次のどれかで開いてください。<br>・パソコン: ChromeかEdge<br>・Android: Chrome（httpsのページに置いたもの）<br>・iPhone / iPad: アプリ「Bluefy」（httpsのページに置いたもの）<br>ここで遊ぶときは、ホームで「タップで遊ぶ」に切り替えてください。'};
+$('brands').innerHTML=Object.entries(BR).map(([k,v])=>`<label class="opt"><input type="radio" name="brand" id="brand-${k}" value="${k}" ${S.brand===k?'checked':''}><b>${v.n}</b></label>`).join('');
+$('brands').onchange=e=>{S.brand=e.target.value;save();pick()};
+const openCube=()=>{$('dCube').showModal();if(!navigator.bluetooth)return why();conn?stat('接続中。回すとここに記号が出ます。'):pick()};
+$('cubeBtn').onclick=openCube;
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===S.mode)return;swap();save();tip='';home();ui()};
+$('cX').onclick=()=>$('dCube').close();
+$('dCube').addEventListener('close',()=>macWait?.(null));
+$('cGo').onclick=async()=>{
+ if(conn){const c=conn;conn=null;bat='';ui();stat('切断しました。');try{await c.off()}catch(e){}return}
+ const k=S.brand,mac=typed();busy=true;ui();stat('キューブを探しています…');
+ try{const f=await load(k);let off;
+  if(k==='wl'){const c=await f({mac,ask:askMac,log:stat,move:feed,lost,battery:v=>{if(v<=100)bat=`（電池${v}%）`;ui()}});off=c.off;S.mac.wl=c.mac;save();$('mac').value=c.mac}
+  else if(k==='gan'){const c=await f(async(d,fb)=>fb?askMac():mac);off=()=>c.disconnect();c.events$.subscribe(e=>{if(e.type==='MOVE')feed(e.move);else if(e.type==='DISCONNECT')lost()})}
+  else if(k==='my'){const o={requestMacAddress:askMac};if(mac)o.macAddress=mac;const c=await f(o);off=()=>c.commands.disconnect();c.events.moves.subscribe({next:e=>feed(e.move),complete:lost,error:lost})}
+  else{const c=await f();off=()=>c.disconnect();c.addAlgLeafListener(e=>feed(e.latestAlgLeaf))}
+  conn={off};stat('つながりました。どこか1回まわしてみてください。'+(k==='wl'?'':'記号が出ないときは、MACアドレスが違うかもしれません。'));tune([659,988]);
+ }catch(e){if(e?.name==='SecurityError')why();else stat(e?.name==='NotFoundError'?'キューブが選ばれませんでした。もう一度「接続する」を押してください。':'つながりませんでした。メーカーの選択と、ほかのアプリにつながっていないかを確認してください。（'+(e?.message||e)+'）')}
+ finally{busy=false;ui()}};
+const fit=()=>{const r=document.querySelector('.scene').getBoundingClientRect();$('hero').setAttribute('preserveAspectRatio','xMidYMax '+(r.width/r.height<400/330?'meet':'slice'))};
+addEventListener('resize',fit);
+fit();ui();home();
+}
+</script>
+</body>
+</html>
